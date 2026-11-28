@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: minicrm
+      POSTGRES_USER: minicrm
+      POSTGRES_PASSWORD: minicrm_dev_only
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minicrm -d minicrm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://minicrm:minicrm_dev_only@db:5432/minicrm
+      JWT_SECRET: local_demo_secret_change_me_32_chars_minimum
+      PORT: 4000
+    ports: ["4000:4000"]
+    depends_on:
+      db: {condition: service_healthy}
+  web:
+    build: ./frontend
+    ports: ["5173:5173"]
+    depends_on: [api]
+volumes:
+  pgdata:
